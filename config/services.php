@@ -73,4 +73,13 @@ return [
         'project_key' => env('HUB_PROJECT_KEY', 'panda-v2'),
     ],
 
+    // Outbound: the read-only employee feed other internal systems (currently
+    // FAMS — Fixed Asset Management System, manual "Sync employees" button
+    // only, no polling) pull from — see routes/api.php,
+    // App\Http\Controllers\Api\EmployeeSyncController. A blank key means the
+    // endpoint 401s on every request — fails closed, not open, when unset.
+    'employee_sync' => [
+        'api_key' => env('EMPLOYEE_SYNC_API_KEY', ''),
+    ],
+
 ];

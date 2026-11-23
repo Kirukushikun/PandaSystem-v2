@@ -17,6 +17,8 @@
       :employee-id="$panRequest->employee->employee_no"
       :department="$panRequest->employee->department->name"
       :action="$panRequest->action_type->label()"
+      :action-type="$panRequest->action_type"
+      :subject-to-internal-hiring="$panRequest->subject_to_internal_hiring"
       :submitted="$panRequest->submitted_at?->format('M j, Y · H:i') ?? 'Not yet submitted'"
       :justification="$panRequest->justification ?? '—'"
       :attachments="$panRequest->attachments"

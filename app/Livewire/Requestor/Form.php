@@ -34,6 +34,9 @@ class Form extends Component
 
     public string $action_type = '';
 
+    /** Promotion-only: subject to internal hiring (checked) vs normal (unchecked). Meaningless for every other action type. */
+    public bool $subject_to_internal_hiring = false;
+
     public string $justification = '';
 
     /** @var \Illuminate\Http\UploadedFile[] newly-picked, not yet uploaded to the PAN */
@@ -47,9 +50,18 @@ class Form extends Component
 
             $this->employee_id = $this->panRequest->employee_id;
             $this->action_type = $this->panRequest->action_type->value;
+            $this->subject_to_internal_hiring = $this->panRequest->subject_to_internal_hiring;
             $this->justification = (string) $this->panRequest->justification;
         } else {
             $this->authorize('create', PanRequest::class);
+        }
+    }
+
+    /** Switching away from Promotion clears the checkbox — it's meaningless for every other action type. */
+    public function updatedActionType(): void
+    {
+        if ($this->action_type !== ActionType::Promotion->value) {
+            $this->subject_to_internal_hiring = false;
         }
     }
 
@@ -136,6 +148,7 @@ class Form extends Component
                 'employee_id' => $employee->id,
                 'department_id' => $employee->department_id,
                 'action_type' => $this->action_type,
+                'subject_to_internal_hiring' => $this->action_type === ActionType::Promotion->value && $this->subject_to_internal_hiring,
                 'justification' => $this->justification ?: null,
                 'status' => PanStatus::Draft,
                 'requested_by' => auth()->id(),
@@ -145,6 +158,7 @@ class Form extends Component
                 'employee_id' => $employee->id,
                 'department_id' => $employee->department_id,
                 'action_type' => $this->action_type,
+                'subject_to_internal_hiring' => $this->action_type === ActionType::Promotion->value && $this->subject_to_internal_hiring,
                 'justification' => $this->justification ?: null,
             ]);
         }

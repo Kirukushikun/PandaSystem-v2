@@ -10,6 +10,8 @@
     'attachments' => [], // Collection<PanAttachment>
     'panReference' => null, // needed to build each attachment's download URL
     'sect' => false,
+    'actionType' => null, // App\Enums\ActionType|null — gates the Internal Hiring row below
+    'subjectToInternalHiring' => false,
 ])
 @if ($sect)<div class="sect">Request details</div>@endif
 <div class="formgrid" @if ($sect) style="padding-top:10px" @endif>
@@ -17,6 +19,9 @@
   <div class="field"><label>Employee ID</label><input readonly value="{{ $employeeId }}"></div>
   <div class="field"><label>Department</label><input readonly value="{{ $department }}"></div>
   <div class="field"><label>Type of Action</label><input readonly value="{{ $action }}"></div>
+  @if ($actionType === App\Enums\ActionType::Promotion)
+  <div class="field"><label>Subject to Internal Hiring</label><input readonly value="{{ $subjectToInternalHiring ? 'Yes' : 'No' }}"></div>
+  @endif
   @if ($requestedBy)
   <div class="field"><label>Requested by</label><input readonly value="{{ $requestedBy }}"></div>
   @endif

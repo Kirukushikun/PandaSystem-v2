@@ -31,6 +31,8 @@
       :employee-id="$pan->employee->employee_no"
       :department="$pan->employee->department->name"
       :action="$pan->action_type->label()"
+      :action-type="$pan->action_type"
+      :subject-to-internal-hiring="$pan->subject_to_internal_hiring"
       :requested-by="$pan->requestedBy?->name ?? 'HR-originated'"
       :submitted="$pan->submitted_at?->format('M j, Y · H:i') ?? '—'"
       :justification="$pan->justification ?? '—'"

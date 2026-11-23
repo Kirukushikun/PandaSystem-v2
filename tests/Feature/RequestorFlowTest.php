@@ -237,3 +237,85 @@ test('the attachment opens inline (viewable in a new tab, not forced to download
         ->assertOk()
         ->assertHeader('Content-Disposition', 'inline; filename=wage_order.pdf');
 });
+
+/*
+|--------------------------------------------------------------------------
+| Subject to Internal Hiring — Promotion-only checkbox
+|--------------------------------------------------------------------------
+*/
+
+test('the Subject to Internal Hiring checkbox only appears for Promotion', function () {
+    Livewire::test(Form::class)
+        ->set('action_type', 'promotion')
+        ->assertSee('Subject to Internal Hiring');
+
+    Livewire::test(Form::class)
+        ->set('action_type', 'wage-order')
+        ->assertDontSee('Subject to Internal Hiring');
+});
+
+test('checking it on a Promotion PAN persists true', function () {
+    Livewire::test(Form::class)
+        ->set('employee_id', $this->employee->id)
+        ->set('action_type', 'promotion')
+        ->set('subject_to_internal_hiring', true)
+        ->set('justification', 'Recommended after the last performance review cycle.')
+        ->call('saveDraft')
+        ->assertHasNoErrors();
+
+    expect(PanRequest::sole()->subject_to_internal_hiring)->toBeTrue();
+});
+
+test('leaving it unchecked persists false, and switching away from Promotion clears it', function () {
+    $test = Livewire::test(Form::class)
+        ->set('employee_id', $this->employee->id)
+        ->set('action_type', 'promotion')
+        ->set('subject_to_internal_hiring', true)
+        ->set('action_type', 'wage-order') // switched away — should reset, not carry a stale true through
+        ->assertSet('subject_to_internal_hiring', false)
+        ->set('justification', 'Wage order compliance for the current period.')
+        ->call('saveDraft')
+        ->assertHasNoErrors();
+
+    expect(PanRequest::sole()->subject_to_internal_hiring)->toBeFalse();
+});
+
+test('persist() itself guards the field too — not just the reset hook — for a non-Promotion type', function () {
+    // updatedActionType() resets the checkbox when the dropdown changes, but
+    // persist() re-checks action_type independently too — covers a hand-set
+    // property value bypassing that hook, not just the normal click-through.
+    Livewire::test(Form::class)
+        ->set('employee_id', $this->employee->id)
+        ->set('action_type', 'change-of-position')
+        ->set('subject_to_internal_hiring', true) // set directly, after the dropdown already settled
+        ->set('justification', 'Reclassified after department review.')
+        ->call('saveDraft')
+        ->assertHasNoErrors();
+
+    expect(PanRequest::sole()->subject_to_internal_hiring)->toBeFalse();
+});
+
+test('the printed PAN shows Subject to Internal Hiring only for Promotion, with the right Yes/No', function () {
+    $pan = PanRequest::factory()->status(PanStatus::Served)->create([
+        'action_type' => 'promotion',
+        'subject_to_internal_hiring' => true,
+        'employee_id' => $this->employee->id,
+    ]);
+    App\Models\PanForm::factory()->create(['pan_request_id' => $pan->id]);
+
+    $this->actingAs(User::factory()->hrPreparer()->create())
+        ->get('/pan/'.$pan->reference.'/print')
+        ->assertOk()
+        ->assertSee('SUBJECT TO INTERNAL HIRING: YES', false);
+
+    $wageOrder = PanRequest::factory()->status(PanStatus::Served)->create([
+        'action_type' => 'wage-order',
+        'employee_id' => $this->employee->id,
+    ]);
+    App\Models\PanForm::factory()->create(['pan_request_id' => $wageOrder->id, 'wage_no' => 'NCR-26']);
+
+    $this->actingAs(User::factory()->hrPreparer()->create())
+        ->get('/pan/'.$wageOrder->reference.'/print')
+        ->assertOk()
+        ->assertDontSee('SUBJECT TO INTERNAL HIRING', false);
+});

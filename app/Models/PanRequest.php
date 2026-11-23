@@ -23,6 +23,7 @@ class PanRequest extends Model
 
     protected $fillable = [
         'reference', 'employee_id', 'department_id', 'action_type',
+        'subject_to_internal_hiring',
         'justification', 'status', 'confidentiality_tag',
         'origin', 'requested_by', 'division_head_id', 'hr_preparer_id',
         'hr_approver_id', 'final_approver_id', 'previous_pan_id',
@@ -34,6 +35,7 @@ class PanRequest extends Model
     {
         return [
             'action_type' => ActionType::class,
+            'subject_to_internal_hiring' => 'boolean',
             'status' => PanStatus::class,
             'confidentiality_tag' => ConfidentialityTag::class,
             'origin' => PanOrigin::class,

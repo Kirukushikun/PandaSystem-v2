@@ -28,6 +28,14 @@
           @endforeach
         </select>
         @error('action_type')<span class="hint" style="color:var(--red)">{{ $message }}</span>@enderror</div>
+      @if ($action_type === 'promotion')
+      <div class="field"><label>Subject to Internal Hiring</label>
+        <label style="display:flex;align-items:center;gap:8px;font-weight:400;padding-top:6px">
+          <input type="checkbox" wire:model.live="subject_to_internal_hiring">
+          <span>{{ $subject_to_internal_hiring ? 'Yes' : 'No' }}</span>
+        </label>
+        <span class="hint">Check if this promotion is subject to internal hiring; leave unchecked otherwise.</span></div>
+      @endif
       <div class="field full"><label>Justification</label>
         <textarea rows="3" wire:model.blur="justification" maxlength="2000" placeholder="Why this action is being requested…" @error('justification') style="border-color:var(--red)" @enderror></textarea>
         @error('justification')<span class="hint" style="color:var(--red)">{{ $message }}</span>@enderror</div>

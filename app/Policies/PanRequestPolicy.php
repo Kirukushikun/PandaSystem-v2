@@ -19,6 +19,17 @@ use App\Services\ProxyApprovalEligibility;
  */
 class PanRequestPolicy
 {
+    /**
+     * Compliance wall: an Admin account may NEVER view or act on a PAN, no matter
+     * which workflow roles it has granted itself. Returning false (not null) from
+     * before() short-circuits every ability below — view, attachment, print, every
+     * transition. Runs before the per-role checks, so stacking roles can't bypass it.
+     */
+    public function before(User $user, string $ability): ?bool
+    {
+        return $user->is_admin ? false : null;
+    }
+
     public function view(User $user, PanRequest $pan): bool
     {
         // Drafts exist only for their author — they're in nobody's queue yet.

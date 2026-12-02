@@ -71,6 +71,8 @@ class User extends Authenticatable
     public function landingRoute(): string
     {
         return match (true) {
+            // Admin first: PAN modules are closed to admins, so never land on one.
+            $this->is_admin => route('admin.users'),
             $this->is_requestor => route('requests.index'),
             $this->is_division_head, $this->is_dh_head => route('division.queue'),
             $this->is_hr_preparer => route('preparation.queue'),

@@ -126,6 +126,15 @@ class Employees extends Component
     {
         $ongoing = $employee->panRequests->first(fn (PanRequest $pan) => $pan->status->isOngoing());
 
+        // Compliance: Admins may know THAT a PAN blocks removal, never its stage.
+        // A fixed placeholder is sent (not the real label), so the blur can't be
+        // peeled off in devtools.
+        if (auth()->user()?->is_admin) {
+            return $ongoing !== null
+                ? ['p-draft redacted', 'Yes — ●●●●●●●●']
+                : ['p-draft', 'None'];
+        }
+
         if ($ongoing !== null) {
             return [match ($ongoing->status) {
                 PanStatus::ReturnedToRequestor, PanStatus::ReturnedToPreparer => 'p-ret',

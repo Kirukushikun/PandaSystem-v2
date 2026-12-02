@@ -54,15 +54,18 @@ class Logs extends Component
                     'proxy_approve_dh', 'proxy_approve_confirmation' => 'Proxy Approver',
                     default => 'HR Prep', // void, mark_unserved
                 },
-                'text' => "{$return->returnedBy->name} — ".str_replace('_', ' ', $return->action)
-                    ." on {$return->panRequest->reference}: \"{$return->reason}\"",
+                // Admins can't view PANs (compliance): reference + reason are sent as a
+                // fixed placeholder and rendered blurred — never the real values.
+                'text' => "{$return->returnedBy->name} — ".str_replace('_', ' ', $return->action).' on',
+                'masked' => 'PAN-●●●●●●●● — "●●●●●●●●●●●●●●●●●●"',
             ]);
 
-        $filings = PanRequest::whereNotNull('filed_at')->with('employee')->latest('filed_at')->limit(6)->get()
+        $filings = PanRequest::whereNotNull('filed_at')->latest('filed_at')->limit(6)->get()
             ->map(fn (PanRequest $pan) => [
                 'at' => $pan->filed_at,
                 'module' => 'HR Prep',
-                'text' => "{$pan->reference} ({$pan->employee->name}, {$pan->action_type->label()}) filed",
+                'text' => 'A PAN was filed:',
+                'masked' => 'PAN-●●●●●●●● (●●●●●●●●●●●●, ●●●●●●●●●●)',
             ]);
 
         return view('livewire.maintenance.logs', [

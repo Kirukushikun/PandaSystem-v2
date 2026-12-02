@@ -46,7 +46,9 @@ test('the logs screen shows sign-in attempts and the derived workflow trail', fu
         ->assertSee('kreyes@bfcgroup.org')
         ->assertSee('Failed')
         ->assertSee('R. Ocampo')
-        ->assertSee('Wage number mismatch');
+        // Admins never see PAN details (compliance) — the reason is masked server-side.
+        ->assertDontSee('Wage number mismatch')
+        ->assertDontSee($pan->reference);
 });
 
 /*

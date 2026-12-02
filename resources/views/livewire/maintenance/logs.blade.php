@@ -26,7 +26,7 @@
       <h3>Audit Trail — workflow actions</h3>
       <div>
         @forelse ($audit as $i => $event)
-        <div class="logrow" wire:key="au-{{ $i }}"><time>{{ $event['at']->format('M j · H:i') }}</time><span class="mod">{{ $event['module'] }}</span><span>{{ $event['text'] }}</span></div>
+        <div class="logrow" wire:key="au-{{ $i }}"><time>{{ $event['at']->format('M j · H:i') }}</time><span class="mod">{{ $event['module'] }}</span><span>{{ $event['text'] }} <span class="redacted" title="Restricted — PAN details are hidden from administrators for compliance">{{ $event['masked'] }}</span></span></div>
         @empty
         <div class="logrow"><span style="color:var(--ink-3)">Workflow activity (returns, disputes, voids, filings) will appear here.</span></div>
         @endforelse

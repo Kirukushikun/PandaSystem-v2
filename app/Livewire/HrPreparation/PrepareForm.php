@@ -51,6 +51,9 @@ class PrepareForm extends Component
     /** Only shown for ActionType::mayChangeDepartment() types; blank = no department change. */
     public string $newDepartmentId = '';
 
+    /** Pre-filled from the request; the preparer may set or correct it (HR-originated PANs have no request form). */
+    public bool $subject_to_internal_hiring = false;
+
     /** Fixed Action Reference rows: field => value. From is carried; To is typed. */
     public array $fromValues = [];
 
@@ -119,6 +122,8 @@ class PrepareForm extends Component
     {
         $carry = app(CarryOverService::class);
         $form = $this->panRequest->form;
+
+        $this->subject_to_internal_hiring = (bool) $this->panRequest->subject_to_internal_hiring;
 
         if ($form !== null) {
             $this->date_hired = $form->date_hired?->format('Y-m-d') ?? '';
@@ -219,6 +224,15 @@ class PrepareForm extends Component
     {
         $this->authorize('prepare', $this->panRequest);
         if ($this->validateOrToast($this->rules()) === false) {
+            return;
+        }
+
+        // Basic Pay must have a value on at least one side — otherwise the printed PAN
+        // shows "—" / "—" (PAN-2026-00079). Drafts may still save it blank.
+        $blank = fn (?string $v) => in_array(trim((string) $v), ['', '—'], true);
+        if ($blank($this->fromValues['basic'] ?? '') && $blank($this->toValues['basic'] ?? '')) {
+            $this->js("showToast('Enter the Basic Pay before submitting.')");
+
             return;
         }
 
@@ -368,6 +382,12 @@ class PrepareForm extends Component
                     : null,
             ]
         );
+
+        // Lives on the request, not the pan_form — one value for both screens.
+        $this->panRequest->update([
+            'subject_to_internal_hiring' => $this->panRequest->action_type->mayBeSubjectToInternalHiring()
+                && $this->subject_to_internal_hiring,
+        ]);
 
         // First save links the carry-over chain for good.
         if ($this->panRequest->previous_pan_id === null) {

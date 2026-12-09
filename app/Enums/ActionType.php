@@ -58,6 +58,12 @@ enum ActionType: string
         return $this === self::Regularization;
     }
 
+    /** Which types carry the "Subject to Internal Hiring" checkbox; every other type stores false. */
+    public function mayBeSubjectToInternalHiring(): bool
+    {
+        return in_array($this, [self::Promotion, self::LateralTransfer], true);
+    }
+
     /**
      * These three carry a real possibility of moving the employee to a
      * different department (confirmed 2026-09-16, after PAN-2026-00061 showed

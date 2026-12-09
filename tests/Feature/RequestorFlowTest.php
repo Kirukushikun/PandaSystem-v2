@@ -244,9 +244,13 @@ test('the attachment opens inline (viewable in a new tab, not forced to download
 |--------------------------------------------------------------------------
 */
 
-test('the Subject to Internal Hiring checkbox only appears for Promotion', function () {
+test('the Subject to Internal Hiring checkbox only appears for Promotion and Lateral Transfer', function () {
     Livewire::test(Form::class)
         ->set('action_type', 'promotion')
+        ->assertSee('Subject to Internal Hiring');
+
+    Livewire::test(Form::class)
+        ->set('action_type', 'lateral-transfer')
         ->assertSee('Subject to Internal Hiring');
 
     Livewire::test(Form::class)

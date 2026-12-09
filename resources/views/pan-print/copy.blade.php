@@ -36,7 +36,7 @@
           {{ strtoupper($pan->action_type->label()) }}
         @endif
       </h2>
-      @if ($pan->action_type === App\Enums\ActionType::Promotion)
+      @if ($pan->action_type->mayBeSubjectToInternalHiring())
       <p class="font-courier" style="font-size:16px;margin-top:2px">
         SUBJECT TO INTERNAL HIRING: {{ $pan->subject_to_internal_hiring ? 'YES' : 'NO' }}
       </p>

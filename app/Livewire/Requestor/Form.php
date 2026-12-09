@@ -34,7 +34,7 @@ class Form extends Component
 
     public string $action_type = '';
 
-    /** Promotion-only: subject to internal hiring (checked) vs normal (unchecked). Meaningless for every other action type. */
+    /** Subject to internal hiring (checked) vs normal (unchecked) — see ActionType::mayBeSubjectToInternalHiring(). */
     public bool $subject_to_internal_hiring = false;
 
     public string $justification = '';
@@ -57,10 +57,10 @@ class Form extends Component
         }
     }
 
-    /** Switching away from Promotion clears the checkbox — it's meaningless for every other action type. */
+    /** Switching to a type without the checkbox clears it. */
     public function updatedActionType(): void
     {
-        if ($this->action_type !== ActionType::Promotion->value) {
+        if (! ActionType::tryFrom($this->action_type)?->mayBeSubjectToInternalHiring()) {
             $this->subject_to_internal_hiring = false;
         }
     }
@@ -148,7 +148,7 @@ class Form extends Component
                 'employee_id' => $employee->id,
                 'department_id' => $employee->department_id,
                 'action_type' => $this->action_type,
-                'subject_to_internal_hiring' => $this->action_type === ActionType::Promotion->value && $this->subject_to_internal_hiring,
+                'subject_to_internal_hiring' => ActionType::from($this->action_type)->mayBeSubjectToInternalHiring() && $this->subject_to_internal_hiring,
                 'justification' => $this->justification ?: null,
                 'status' => PanStatus::Draft,
                 'requested_by' => auth()->id(),
@@ -158,7 +158,7 @@ class Form extends Component
                 'employee_id' => $employee->id,
                 'department_id' => $employee->department_id,
                 'action_type' => $this->action_type,
-                'subject_to_internal_hiring' => $this->action_type === ActionType::Promotion->value && $this->subject_to_internal_hiring,
+                'subject_to_internal_hiring' => ActionType::from($this->action_type)->mayBeSubjectToInternalHiring() && $this->subject_to_internal_hiring,
                 'justification' => $this->justification ?: null,
             ]);
         }

@@ -273,11 +273,26 @@ test('submitting sends the PAN for Division Head confirmation', function () {
     Livewire::test(PrepareForm::class, ['pan' => $pan->reference])
         ->set('date_hired', '2023-02-02')
         ->set('doe_from', '2026-08-16')
+        ->set('toValues.basic', '15,000.00')
         ->call('submit')
         ->assertHasNoErrors()
         ->assertRedirect(route('preparation.queue'));
 
     expect($pan->fresh()->status)->toBe(PanStatus::ForConfirmation);
+});
+
+test('submitting is blocked while Basic Pay is blank on both sides', function () {
+    $pan = prepPan(PanStatus::InPreparation);
+
+    Livewire::test(PrepareForm::class, ['pan' => $pan->reference])
+        ->set('date_hired', '2023-02-02')
+        ->set('doe_from', '2026-08-16')
+        ->set('fromValues.basic', '')
+        ->set('toValues.basic', '')
+        ->call('submit')
+        ->assertNoRedirect();
+
+    expect($pan->fresh()->status)->toBe(PanStatus::InPreparation);
 });
 
 test('a returned PAN resubmits straight to the HR Approver — no second confirmation', function () {
@@ -787,4 +802,39 @@ test('a New Department can never persist for an ineligible action type, even if 
         ->assertHasNoErrors();
 
     expect($pan->fresh()->form->new_department_id)->toBeNull();
+});
+
+/*
+|--------------------------------------------------------------------------
+| Subject to Internal Hiring — settable by the preparer too
+|--------------------------------------------------------------------------
+*/
+
+test('the preparer sees the requested value and can change it', function (string $type) {
+    $pan = prepPan(PanStatus::InPreparation, ['action_type' => $type, 'subject_to_internal_hiring' => true]);
+
+    Livewire::test(PrepareForm::class, ['pan' => $pan->reference])
+        ->assertSee('Subject to Internal Hiring')
+        ->assertSet('subject_to_internal_hiring', true)
+        ->set('subject_to_internal_hiring', false)
+        ->set('date_hired', '2026-08-01')
+        ->set('doe_from', '2026-08-16')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($pan->fresh()->subject_to_internal_hiring)->toBeFalse();
+})->with(['promotion', 'lateral-transfer']);
+
+test('Subject to Internal Hiring is neither shown nor saved for other action types', function () {
+    $pan = prepPan(PanStatus::InPreparation, ['action_type' => 'salary-alignment']);
+
+    Livewire::test(PrepareForm::class, ['pan' => $pan->reference])
+        ->assertDontSee('Subject to Internal Hiring')
+        ->set('subject_to_internal_hiring', true)
+        ->set('date_hired', '2026-08-01')
+        ->set('doe_from', '2026-08-16')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($pan->fresh()->subject_to_internal_hiring)->toBeFalse();
 });

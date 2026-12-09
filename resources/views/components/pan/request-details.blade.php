@@ -19,7 +19,7 @@
   <div class="field"><label>Employee ID</label><input readonly value="{{ $employeeId }}"></div>
   <div class="field"><label>Department</label><input readonly value="{{ $department }}"></div>
   <div class="field"><label>Type of Action</label><input readonly value="{{ $action }}"></div>
-  @if ($actionType === App\Enums\ActionType::Promotion)
+  @if ($actionType?->mayBeSubjectToInternalHiring())
   <div class="field"><label>Subject to Internal Hiring</label><input readonly value="{{ $subjectToInternalHiring ? 'Yes' : 'No' }}"></div>
   @endif
   @if ($requestedBy)

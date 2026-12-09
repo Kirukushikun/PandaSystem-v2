@@ -36,8 +36,6 @@
       :employee-id="$pan->employee->employee_no"
       :department="$pan->employee->department->name"
       :action="$pan->action_type->label()"
-      :action-type="$pan->action_type"
-      :subject-to-internal-hiring="$pan->subject_to_internal_hiring"
       :requested-by="$pan->requestedBy?->name ?? 'HR-originated'"
       :submitted="$pan->submitted_at?->format('M j, Y · H:i') ?? '—'"
       :justification="$pan->justification ?? '—'"
@@ -104,6 +102,14 @@
         @error('employment_status')<span class="hint" style="color:var(--red)">{{ $message }}</span>@enderror
         <span class="hint">Pre-selected from the last approved PAN (or Regular for a first-time PAN, Probationary for a Regularization) — editable here. Regularization still finalizes it to Regular at final approval regardless.</span></div>
       <div class="field"><label>Division / Department</label><input readonly value="{{ $pan->employee->department->name }}"></div>
+      @if ($pan->action_type->mayBeSubjectToInternalHiring())
+      <div class="field"><label>Subject to Internal Hiring</label>
+        <label style="display:flex;align-items:center;gap:8px;font-weight:400;padding-top:6px">
+          <input type="checkbox" wire:model.live="subject_to_internal_hiring">
+          <span>{{ $subject_to_internal_hiring ? 'Yes' : 'No' }}</span>
+        </label>
+        <span class="hint">Pre-filled from the request, if there was one — correct it here if needed.</span></div>
+      @endif
       @if ($pan->action_type->mayChangeDepartment())
       <div class="field"><label>New Department</label>
         <select wire:model="newDepartmentId" @error('newDepartmentId') style="border-color:var(--red)" @enderror>

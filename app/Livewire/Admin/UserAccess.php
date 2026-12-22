@@ -39,6 +39,8 @@ class UserAccess extends Component
 
     public ?int $farmId = null;
 
+    public string $name = '';
+
     public string $position = '';
 
     public $esign = null; // Livewire temporary upload
@@ -65,6 +67,7 @@ class UserAccess extends Component
         $this->requestsFor = $this->account->requestorDepartments()->pluck('departments.id')->all();
         $this->heads = $this->account->headedDepartments()->pluck('departments.id')->all();
         $this->farmId = $this->account->farm_id;
+        $this->name = (string) $this->account->name;
         $this->position = (string) $this->account->position;
         $this->isLocked = app(LoginLockoutService::class)->isLocked($this->account->email);
     }
@@ -118,6 +121,7 @@ class UserAccess extends Component
     {
         $this->validate([
             'farmId' => 'required|exists:farms,id',
+            'name' => 'required|string|max:255',
             'position' => 'required|string|max:120',
             'esign' => 'nullable|file|mimes:png|max:2048',
             'requestsFor.*' => 'exists:departments,id',
@@ -128,6 +132,8 @@ class UserAccess extends Component
 
         $this->account->update([
             'farm_id' => $this->farmId,
+            // Printed as the signatory name on PANs; the directory only supplies it once, at account creation.
+            'name' => trim($this->name),
             'position' => $this->position,
             // A hand edit through this panel is manual intent — from here on Access
             // Hub sync must never touch this row again (it only ever manages

@@ -58,6 +58,23 @@ test('user access saves permissions, departments, farm, and position together', 
         ->and($account->position)->toBe('Operations Manager');
 });
 
+test('an admin can correct an account name, which is what printed PANs show as the signatory', function () {
+    $account = User::factory()->hrApprover()->create(['name' => 'Vhea Louise Mequin']);
+
+    Livewire::test(UserAccess::class, ['user' => $account->username])
+        ->assertSet('name', 'Vhea Louise Mequin')
+        ->set('name', '  Vhea Louise Emata ')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($account->refresh()->name)->toBe('Vhea Louise Emata');
+
+    Livewire::test(UserAccess::class, ['user' => $account->username])
+        ->set('name', '')
+        ->call('save')
+        ->assertHasErrors(['name' => 'required']);
+});
+
 test('an admin cannot switch off their own admin flag', function () {
     Livewire::test(UserAccess::class, ['user' => $this->admin->username])
         ->call('togglePerm', 'admin')

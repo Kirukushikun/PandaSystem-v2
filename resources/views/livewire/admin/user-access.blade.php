@@ -73,6 +73,8 @@
         <p class="locknote" style="margin:6px 0 0">Independent of requestor departments. Co-heads are supported — a department may have several heads.</p>
 
         <div class="formgrid" style="padding:14px 0 0;grid-template-columns:1fr 1fr">
+          <div class="field full"><label>Full Name (shown on printed PANs)</label><input wire:model="name" maxlength="255">
+            @error('name')<span class="hint" style="color:var(--red)">{{ $message }}</span>@enderror</div>
           <div class="field"><label>Farm / Site</label>
             <select wire:model="farmId">
               @foreach ($farms as $farm)

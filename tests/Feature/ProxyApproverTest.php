@@ -53,7 +53,7 @@ test('only Tarlac/Untagged PANs past the threshold appear, never Manila, never f
 test('a PAN already proxy-approved once is eligible again immediately, no repeat wait', function () {
     $pan = stalePan(PanStatus::WithDivisionHead);
     Livewire::test(Queue::class)
-        ->call('startReason', $pan->id, 'proxy_approve_dh')
+        ->call('startReason', $pan->id)
         ->set('reason', 'The approval waiting period took too long')
         ->call('submitReason')
         ->assertHasNoErrors();
@@ -73,7 +73,7 @@ test('proxy-approving requires a reason and writes the pan_returns row', functio
     $pan = stalePan(PanStatus::WithDivisionHead);
 
     $test = Livewire::test(Queue::class)
-        ->call('startReason', $pan->id, 'proxy_approve_dh')
+        ->call('startReason', $pan->id)
         ->call('submitReason')
         ->assertHasErrors(['reason' => 'required']);
 
@@ -92,7 +92,7 @@ test('proxy-confirming a stalled ForConfirmation PAN forwards it to the HR Appro
     $pan = stalePan(PanStatus::ForConfirmation, ['confidentiality_tag' => ConfidentialityTag::Tarlac]);
 
     Livewire::test(Queue::class)
-        ->call('startReason', $pan->id, 'proxy_approve_confirmation')
+        ->call('startReason', $pan->id)
         ->set('reason', 'Backlog clearance — HR-initiated')
         ->call('submitReason')
         ->assertHasNoErrors();
@@ -108,7 +108,7 @@ test('disabling the feature 403s the action and empties the queue', function () 
     Livewire::test(Queue::class)->assertDontSee($pan->reference);
 
     Livewire::test(Queue::class)
-        ->call('startReason', $pan->id, 'proxy_approve_dh')
+        ->call('startReason', $pan->id)
         ->call('submitReason')
         ->assertForbidden();
 
@@ -121,7 +121,44 @@ test('a plain requestor cannot proxy-approve even with a hand-crafted call', fun
 
     $this->actingAs($requestor);
     Livewire::test(Queue::class)
-        ->call('startReason', $pan->id, 'proxy_approve_dh')
+        ->call('startReason', $pan->id)
         ->call('submitReason')
         ->assertForbidden();
+});
+
+test('bulk-selecting multiple stalled PANs applies one shared reason to each, dh and confirmation mixed', function () {
+    $dhPan = stalePan(PanStatus::WithDivisionHead, ['reference' => 'PAN-2026-92001']);
+    $confirmPan = stalePan(PanStatus::ForConfirmation, [
+        'reference' => 'PAN-2026-92002',
+        'confidentiality_tag' => ConfidentialityTag::Tarlac,
+    ]);
+
+    Livewire::test(Queue::class)
+        ->set('selected', [(string) $dhPan->id, (string) $confirmPan->id])
+        ->call('startReason')
+        ->set('reason', 'Backlog clearance — HR-initiated')
+        ->call('submitReason')
+        ->assertHasNoErrors();
+
+    expect($dhPan->fresh()->status)->toBe(PanStatus::AwaitingTag)
+        ->and($confirmPan->fresh()->status)->toBe(PanStatus::ForHrApproval)
+        ->and($dhPan->returns()->sole()->reason)->toBe('Backlog clearance — HR-initiated')
+        ->and($confirmPan->returns()->sole()->reason)->toBe('Backlog clearance — HR-initiated');
+});
+
+test('toggleAll selects then deselects every eligible PAN', function () {
+    stalePan(PanStatus::WithDivisionHead, ['reference' => 'PAN-2026-92003']);
+    stalePan(PanStatus::ForConfirmation, ['reference' => 'PAN-2026-92004', 'confidentiality_tag' => ConfidentialityTag::Tarlac]);
+
+    Livewire::test(Queue::class)
+        ->call('toggleAll')
+        ->assertCount('selected', 2)
+        ->call('toggleAll')
+        ->assertCount('selected', 0);
+});
+
+test('starting the bulk reason with nothing selected just toasts, no modal', function () {
+    Livewire::test(Queue::class)
+        ->call('startReason')
+        ->assertSet('showModal', false);
 });

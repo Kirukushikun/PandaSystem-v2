@@ -23,12 +23,21 @@
   @if ($pans->isEmpty())
   <x-empty-state title="Nothing stuck right now" message="No Division-Head-gated PAN has gone past the threshold — check back later, or adjust the threshold in Maintenance." />
   @else
+  @if (count($selected))
+  <div class="bulk">
+    <span>{{ count($selected) }} selected</span>
+    <div class="spacer"></div>
+    <button class="btn primary" type="button" wire:click="startReason">Proxy-approve selected</button>
+  </div>
+  @endif
   <div class="card"><div class="twrap"><table>
-    <thead><tr><th>Reference</th><th>Employee</th><th>Department</th><th>Type of Action</th><th>Stage</th><th>Submitted</th><th></th></tr></thead>
+    <thead><tr>
+      <th style="width:28px"><input type="checkbox" wire:click="toggleAll" @checked(count($selected) > 0 && count($selected) === $pans->count())></th>
+      <th>Reference</th><th>Employee</th><th>Department</th><th>Type of Action</th><th>Stage</th><th>Submitted</th><th></th></tr></thead>
     <tbody>
       @foreach ($pans as $pan)
-      @php $stageIsDh = $pan->status === App\Enums\PanStatus::WithDivisionHead; @endphp
       <tr wire:key="pan-{{ $pan->id }}">
+        <td><input type="checkbox" wire:model.live="selected" value="{{ $pan->id }}"></td>
         <td class="ref">{{ $pan->reference }}</td>
         <td><div class="who"><b>{{ $pan->employee->name }}</b><small>{{ $pan->requestedByName() }}</small></div></td>
         <td>{{ $pan->department->name }}</td>
@@ -39,10 +48,10 @@
           @if ($pan->wasProxyApproved())
           <span class="chip" title="Already proxy-approved once — eligible without waiting again">Prior proxy action</span>
           @endif
-          @if ($stageIsDh)
-          <button class="btn primary" type="button" wire:click="startReason({{ $pan->id }}, 'proxy_approve_dh')">Proxy-approve</button>
+          @if ($pan->status === App\Enums\PanStatus::WithDivisionHead)
+          <button class="btn primary" type="button" wire:click="startReason({{ $pan->id }})">Proxy-approve</button>
           @else
-          <button class="btn primary" type="button" wire:click="startReason({{ $pan->id }}, 'proxy_approve_confirmation')">Proxy-confirm</button>
+          <button class="btn primary" type="button" wire:click="startReason({{ $pan->id }})">Proxy-confirm</button>
           @endif
         </x-row-actions>
       </tr>
@@ -51,7 +60,7 @@
   </table></div></div>
   @endif
 
-  <x-modal id="proxy-reason-modal" :open="$showModal" close="$set('showModal', false)" title="Proxy-approve on the Division Head's behalf{{ $modalPan ? ' — '.$modalPan->reference : '' }}">
+  <x-modal id="proxy-reason-modal" :open="$showModal" close="$set('showModal', false)" title="Proxy-approve on the Division Head's behalf{{ $modalPan ? ' — '.$modalPan->reference : (count($targets) > 1 ? ' — '.count($targets).' PANs' : '') }}">
     <div class="formgrid" style="padding:16px;grid-template-columns:1fr">
       <div class="field"><label>Reason <em>*</em></label>
         <select wire:model="reason">
@@ -69,7 +78,7 @@
     <x-slot:footer>
       <button class="btn" type="button" wire:click="$set('showModal', false)">Cancel</button>
       <div class="spacer"></div>
-      <button class="btn primary" type="button" wire:click="submitReason">Proxy-approve</button>
+      <button class="btn primary" type="button" wire:click="submitReason">Proxy-approve{{ count($targets) > 1 ? ' '.count($targets).' PAN(s)' : '' }}</button>
     </x-slot:footer>
   </x-modal>
 </div>

@@ -30,13 +30,16 @@ class Queue extends Component
 
     public string $search = '';
 
+    /** Bulk selection — PAN ids as strings (checkbox values dehydrate as strings). */
+    public array $selected = [];
+
     // Shared reason modal — every proxy action requires a reason, unlike the
     // real Division Head's conditional (dispute/return-only) reason flow.
+    // Each target's own status decides proxy_approve_dh vs proxy_approve_confirmation,
+    // so a single bulk submission can cover both actions.
     public bool $showModal = false;
 
-    public ?int $target = null;
-
-    public string $modalAction = '';
+    public array $targets = [];
 
     public string $reason = '';
 
@@ -62,45 +65,68 @@ class Queue extends Component
         return $this->candidates()->filter(fn (PanRequest $pan) => $eligibility->eligible($pan))->values();
     }
 
-    /** Arms and opens the reason modal — server state, so re-renders can't shut it. */
-    public function startReason(int $id, string $action): void
+    public function toggleAll(): void
     {
-        $this->target = $id;
-        $this->modalAction = $action; // proxy_approve_dh | proxy_approve_confirmation
+        $all = $this->eligiblePans()->pluck('id')->map(fn (int $id) => (string) $id)->all();
+        $this->selected = count($this->selected) === count($all) ? [] : $all;
+    }
+
+    /** Arms and opens the reason modal — for one row, or for the current selection when id is null. */
+    public function startReason(?int $id = null): void
+    {
+        $this->targets = $id !== null ? [(string) $id] : $this->selected;
         $this->reason = '';
         $this->details = '';
         $this->resetErrorBag();
-        $this->showModal = true;
+
+        if ($this->targets === []) {
+            $this->js("showToast('Select at least one PAN first.')");
+
+            return;
+        }
+
+        $this->showModal = true; // server state — re-renders can't shut it
     }
 
     public function submitReason(): void
     {
-        $pan = PanRequest::findOrFail($this->target);
-        $ability = $this->modalAction === 'proxy_approve_dh' ? 'proxyApproveDh' : 'proxyApproveConfirmation';
-        $this->authorize($ability, $pan);
+        if ($this->targets === []) {
+            return;
+        }
+
+        $pans = PanRequest::findMany($this->targets);
+        foreach ($pans as $pan) {
+            $ability = $pan->status === PanStatus::WithDivisionHead ? 'proxyApproveDh' : 'proxyApproveConfirmation';
+            $this->authorize($ability, $pan);
+        }
 
         $this->validate([
             'reason' => 'required|string|max:255',
             'details' => 'required_if:reason,Custom reason…|nullable|string|max:1000',
         ], ['details.required_if' => 'Describe the custom reason in the details field.']);
 
-        $from = $pan->status;
-        $to = app(PanWorkflow::class)->apply($from, $this->modalAction, $pan->confidentiality_tag);
+        foreach ($pans as $pan) {
+            $action = $pan->status === PanStatus::WithDivisionHead ? 'proxy_approve_dh' : 'proxy_approve_confirmation';
+            $from = $pan->status;
+            $to = app(PanWorkflow::class)->apply($from, $action, $pan->confidentiality_tag);
 
-        $pan->update(['status' => $to]);
-        $pan->returns()->create([
-            'action' => $this->modalAction,
-            'from_status' => $from,
-            'to_status' => $to,
-            'reason' => $this->reason,
-            'details' => $this->details ?: null,
-            'returned_by' => auth()->id(),
-        ]);
+            $pan->update(['status' => $to]);
+            $pan->returns()->create([
+                'action' => $action,
+                'from_status' => $from,
+                'to_status' => $to,
+                'reason' => $this->reason,
+                'details' => $this->details ?: null,
+                'returned_by' => auth()->id(),
+            ]);
 
-        $this->notifyRealDivisionHead($pan);
+            $this->notifyRealDivisionHead($pan);
+        }
 
-        $this->js("showToast('{$pan->reference} proxy-approved — forwarded on the Division Head\'s behalf.')");
-        $this->reset('showModal', 'target', 'modalAction', 'reason', 'details');
+        $count = $pans->count();
+        $this->selected = array_values(array_diff($this->selected, $this->targets));
+        $this->js("showToast('{$count} PAN(s) proxy-approved — forwarded on the Division Head\'s behalf.')");
+        $this->reset('showModal', 'targets', 'reason', 'details');
     }
 
     /** Courtesy ping to whoever actually would have acted — the transparency half of this feature. */
@@ -126,7 +152,7 @@ class Queue extends Component
 
         return view('livewire.proxy-approver.queue', [
             'pans' => $pans,
-            'modalPan' => $this->target ? PanRequest::find($this->target) : null,
+            'modalPan' => count($this->targets) === 1 ? PanRequest::find((int) $this->targets[0]) : null,
             'stats' => [
                 'awaiting' => $pans->count(),
                 'dh' => $pans->where('status', PanStatus::WithDivisionHead)->count(),

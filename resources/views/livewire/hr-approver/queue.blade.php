@@ -23,12 +23,20 @@
   @if ($pans->isEmpty())
   <x-empty-state title="Nothing awaiting HR approval" message="No PANs match — clear the search, or wait for the next Division Head confirmation." />
   @else
+  <div class="bulk">
+    {{ count($selected) }} selected
+    <div class="spacer"></div>
+    <button class="btn primary" type="button" wire:click="approveSelected" wire:confirm="Approve the selected PAN(s) and forward them to the Final Approver?">Approve selected</button>
+  </div>
+
   <div class="card"><div class="twrap"><table>
-    <thead><tr><th>Reference</th><th>Employee</th><th>Type of Action</th><th>Prepared by</th><th>Basic Pay (From → To)</th><th>Decision</th></tr></thead>
+    <thead><tr><th style="width:36px"><input type="checkbox" wire:click="toggleAll" @checked($pans->isNotEmpty() && $pans->pluck('id')->map(fn ($id) => (string) $id)->diff($selected)->isEmpty()) aria-label="Select all on this page"></th>
+      <th>Reference</th><th>Employee</th><th>Type of Action</th><th>Prepared by</th><th>Basic Pay (From → To)</th><th>Decision</th></tr></thead>
     <tbody>
       @foreach ($pans as $pan)
       @php $basic = collect($pan->form?->action_reference ?? [])->firstWhere('field', 'basic'); @endphp
       <tr wire:key="pan-{{ $pan->id }}">
+        <td><input type="checkbox" wire:model.live="selected" value="{{ $pan->id }}" aria-label="Select {{ $pan->reference }}"></td>
         <td class="ref">{{ $pan->reference }}</td>
         <td><div class="who"><b>{{ $pan->employee->name }}</b><small>{{ $pan->employee->department->name }}</small></div></td>
         <td>{{ $pan->action_type->label() }}</td>

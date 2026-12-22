@@ -76,6 +76,43 @@ describe('HR Approver', function () {
             ->call('approve', $pan->id)
             ->assertForbidden();
     });
+
+    test('bulk approve moves every selected PAN to the Final Approver in one pass', function () {
+        $a = PanRequest::factory()->status(PanStatus::ForHrApproval)->create(['reference' => 'PAN-2026-94001']);
+        $b = PanRequest::factory()->status(PanStatus::ForHrApproval)->create(['reference' => 'PAN-2026-94002']);
+
+        Livewire::test(HrQueue::class)
+            ->set('selected', [(string) $a->id, (string) $b->id])
+            ->call('approveSelected')
+            ->assertSet('selected', []);
+
+        expect($a->fresh()->status)->toBe(PanStatus::ForFinalApproval)
+            ->and($a->fresh()->hr_approver_id)->toBe($this->approver->id)
+            ->and($b->fresh()->status)->toBe(PanStatus::ForFinalApproval);
+    });
+
+    test('bulk approve silently skips a PAN not actually at HR approval, rather than failing the whole batch', function () {
+        $ready = PanRequest::factory()->status(PanStatus::ForHrApproval)->create(['reference' => 'PAN-2026-94003']);
+        $notReady = PanRequest::factory()->status(PanStatus::ForFinalApproval)->create(['reference' => 'PAN-2026-94004']);
+
+        Livewire::test(HrQueue::class)
+            ->set('selected', [(string) $ready->id, (string) $notReady->id])
+            ->call('approveSelected');
+
+        expect($ready->fresh()->status)->toBe(PanStatus::ForFinalApproval)
+            ->and($notReady->fresh()->status)->toBe(PanStatus::ForFinalApproval); // unchanged
+    });
+
+    test('toggleAll selects and then deselects every row on the current page', function () {
+        PanRequest::factory()->status(PanStatus::ForHrApproval)->create(['reference' => 'PAN-2026-94005']);
+        PanRequest::factory()->status(PanStatus::ForHrApproval)->create(['reference' => 'PAN-2026-94006']);
+
+        $test = Livewire::test(HrQueue::class)->call('toggleAll');
+        expect($test->get('selected'))->toHaveCount(2);
+
+        $test->call('toggleAll');
+        expect($test->get('selected'))->toBe([]);
+    });
 });
 
 /*

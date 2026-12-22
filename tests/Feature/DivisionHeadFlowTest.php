@@ -159,6 +159,53 @@ test('a DH Head sees ONLY Manila PANs, across all departments', function () {
         ->assertDontSee('PAN-2026-90201');
 });
 
+test('bulk approve/confirm moves every selected PAN forward, mixing WithDivisionHead and ForConfirmation in one pass', function () {
+    $toApprove = deptPan(PanStatus::WithDivisionHead, ['reference' => 'PAN-2026-93001']);
+    $toConfirm = deptPan(PanStatus::ForConfirmation, ['reference' => 'PAN-2026-93002']);
+
+    Livewire::test(Queue::class)
+        ->set('selected', [(string) $toApprove->id, (string) $toConfirm->id])
+        ->call('approveSelected')
+        ->assertSet('selected', []);
+
+    expect($toApprove->fresh()->status)->toBe(PanStatus::AwaitingTag)
+        ->and($toApprove->fresh()->division_head_id)->toBe($this->head->id)
+        ->and($toConfirm->fresh()->status)->toBe(PanStatus::ForHrApproval)
+        ->and($toConfirm->fresh()->division_head_id)->toBe($this->head->id);
+});
+
+test('bulk approve never overwrites an already-recorded division head on a confirmed PAN', function () {
+    $otherHead = User::factory()->divisionHead()->create();
+    $pan = deptPan(PanStatus::ForConfirmation, ['division_head_id' => $otherHead->id]);
+
+    Livewire::test(Queue::class)->set('selected', [(string) $pan->id])->call('approveSelected');
+
+    expect($pan->fresh()->division_head_id)->toBe($otherHead->id);
+});
+
+test('bulk approve silently skips a PAN this head has no authority over, rather than failing the whole batch', function () {
+    $mine = deptPan(PanStatus::WithDivisionHead, ['reference' => 'PAN-2026-93003']);
+    $foreign = PanRequest::factory()->status(PanStatus::WithDivisionHead)->create(['reference' => 'PAN-2026-93004']);
+
+    Livewire::test(Queue::class)
+        ->set('selected', [(string) $mine->id, (string) $foreign->id])
+        ->call('approveSelected');
+
+    expect($mine->fresh()->status)->toBe(PanStatus::AwaitingTag)
+        ->and($foreign->fresh()->status)->toBe(PanStatus::WithDivisionHead);
+});
+
+test('toggleAll selects and then deselects every row on the current page, under the "needs my action" filter', function () {
+    deptPan(PanStatus::WithDivisionHead, ['reference' => 'PAN-2026-93005']);
+    deptPan(PanStatus::ForConfirmation, ['reference' => 'PAN-2026-93006']);
+
+    $test = Livewire::test(Queue::class)->set('filter', 'action')->call('toggleAll');
+    expect($test->get('selected'))->toHaveCount(2);
+
+    $test->call('toggleAll');
+    expect($test->get('selected'))->toBe([]);
+});
+
 test('acting on another department\'s PAN is forbidden even with a hand-crafted request', function () {
     $foreign = PanRequest::factory()->status(PanStatus::WithDivisionHead)->create();
 

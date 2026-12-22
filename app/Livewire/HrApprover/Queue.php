@@ -44,6 +44,9 @@ class Queue extends Component
 
     public string $details = '';
 
+    /** Bulk selection — PAN ids as strings (checkbox values dehydrate as strings). May span pages. */
+    public array $selected = [];
+
     public function approve(int $id): void
     {
         $pan = PanRequest::findOrFail($id);
@@ -54,6 +57,45 @@ class Queue extends Component
             'hr_approver_id' => auth()->id(),
         ]);
         $this->js("showToast('{$pan->reference} approved — forwarded to the Final Approver.')");
+    }
+
+    /** Toggles every id on the CURRENT page in/out of the selection; ids already selected on other pages are left alone. */
+    public function toggleAll(): void
+    {
+        $ids = $this->visibleIds();
+        $allOnPageSelected = $ids !== [] && array_diff($ids, $this->selected) === [];
+
+        $this->selected = $allOnPageSelected
+            ? array_values(array_diff($this->selected, $ids))
+            : array_values(array_unique([...$this->selected, ...$ids]));
+    }
+
+    public function approveSelected(): void
+    {
+        if ($this->selected === []) {
+            $this->js("showToast('Select at least one PAN first.')");
+
+            return;
+        }
+
+        $pans = PanRequest::findMany($this->selected);
+        $count = 0;
+        foreach ($pans as $pan) {
+            // Defensive — the queue is already scoped to ForHrApproval, so this should
+            // always pass; never lets one unexpected row abort the whole batch.
+            if (! auth()->user()->can('approveHr', $pan)) {
+                continue;
+            }
+
+            $pan->update([
+                'status' => app(PanWorkflow::class)->apply($pan->status, 'approve_hr'),
+                'hr_approver_id' => auth()->id(),
+            ]);
+            $count++;
+        }
+
+        $this->selected = [];
+        $this->js("showToast('{$count} PAN(s) approved — forwarded to the Final Approver.')");
     }
 
     /** Arms and opens the reason modal — server state, so re-renders can't shut it. */
@@ -93,12 +135,12 @@ class Queue extends Component
         $this->reset('showModal', 'target', 'reason', 'details');
     }
 
-    public function render()
+    /** Filters/search/sort only — shared by render() and visibleIds() so they can never drift apart. */
+    protected function listQuery(): Builder
     {
         $later = [PanStatus::ForFinalApproval, PanStatus::Approved, PanStatus::Served, PanStatus::Filed];
 
-        $pans = PanRequest::query()
-            ->with(['employee.department', 'form.preparedBy'])
+        return PanRequest::query()
             ->when($this->filter === 'awaiting', fn (Builder $q) => $q->where('status', PanStatus::ForHrApproval))
             ->when($this->filter === 'later', fn (Builder $q) => $q->whereIn('status', $later))
             ->when($this->search !== '', function (Builder $q) {
@@ -107,7 +149,22 @@ class Queue extends Component
                     ->orWhere('action_type', 'like', '%'.str_replace(' ', '-', strtolower($this->search)).'%')
                     ->orWhereHas('employee', fn (Builder $q) => $q->where('name', 'like', "%{$this->search}%")));
             })
-            ->tap(fn (Builder $q) => $this->applyPanFiltersAndSort($q))
+            ->tap(fn (Builder $q) => $this->applyPanFiltersAndSort($q));
+    }
+
+    /** Ids on the CURRENT page only — same query as render(), same page Livewire is tracking. */
+    protected function visibleIds(): array
+    {
+        return $this->listQuery()->paginate($this->perPage)
+            ->getCollection()->pluck('id')->map(fn (int $id) => (string) $id)->all();
+    }
+
+    public function render()
+    {
+        $later = [PanStatus::ForFinalApproval, PanStatus::Approved, PanStatus::Served, PanStatus::Filed];
+
+        $pans = $this->listQuery()
+            ->with(['employee.department', 'form.preparedBy'])
             ->paginate($this->perPage);
 
         // Three stats, one aggregate pass (conditions are mixed, so CASE sums not GROUP BY).

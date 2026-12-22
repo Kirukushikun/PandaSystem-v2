@@ -30,11 +30,26 @@
   @if ($pans->isEmpty())
   <x-empty-state title="Nothing in this queue" message="No requests match — clear the search and filters, or check back once a requestor submits." />
   @else
+  @if ($filter === 'action')
+  <div class="bulk">
+    {{ count($selected) }} selected
+    <div class="spacer"></div>
+    <button class="btn primary" type="button" wire:click="approveSelected" wire:confirm="Approve or confirm the selected PAN(s), as applicable, and move them forward?">Approve/Confirm selected</button>
+  </div>
+  @endif
+
   <div class="card"><div class="twrap"><table>
-    <thead><tr><th>Reference</th><th>Employee</th><th>Type of Action</th><th>Requestor</th><th>Status</th><th>Decision</th></tr></thead>
+    <thead><tr>
+      @if ($filter === 'action')
+      <th style="width:36px"><input type="checkbox" wire:click="toggleAll" @checked($pans->isNotEmpty() && $pans->pluck('id')->map(fn ($id) => (string) $id)->diff($selected)->isEmpty()) aria-label="Select all on this page"></th>
+      @endif
+      <th>Reference</th><th>Employee</th><th>Type of Action</th><th>Requestor</th><th>Status</th><th>Decision</th></tr></thead>
     <tbody>
       @foreach ($pans as $pan)
       <tr wire:key="pan-{{ $pan->id }}">
+        @if ($filter === 'action')
+        <td><input type="checkbox" wire:model.live="selected" value="{{ $pan->id }}" aria-label="Select {{ $pan->reference }}"></td>
+        @endif
         <td class="ref">{{ $pan->reference }}</td>
         <td><div class="who"><b>{{ $pan->employee->name }}</b><small>{{ $pan->employee->employee_no }}</small></div></td>
         <td>{{ $pan->action_type->label() }}</td>

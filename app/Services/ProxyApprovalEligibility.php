@@ -37,6 +37,6 @@ class ProxyApprovalEligibility
         }
 
         return $pan->submitted_at !== null
-            && $pan->submitted_at->lte(now()->subDays($settings->threshold_days));
+            && $pan->submitted_at->lte(now()->subMinutes($settings->threshold_minutes));
     }
 }

@@ -18,24 +18,31 @@ class ProxyApproverSettings extends Component
 {
     public bool $enabled = true;
 
-    public int $thresholdDays = 14;
+    /** Minutes — can go as low as 1 ("near-instant") up to 90 days. */
+    public int $thresholdMinutes = 20160;
 
     public function mount(): void
     {
         $settings = ProxyApproverSetting::current();
         $this->enabled = $settings->enabled;
-        $this->thresholdDays = $settings->threshold_days;
+        $this->thresholdMinutes = $settings->threshold_minutes;
+    }
+
+    /** Live "= Xd Xh Xm" readout beside the field, so whoever's setting this sees exactly what they're choosing. */
+    public function thresholdPreview(): string
+    {
+        return ProxyApproverSetting::formatMinutes($this->thresholdMinutes);
     }
 
     public function save(): void
     {
         $this->validate([
-            'thresholdDays' => 'required|integer|min:1|max:90',
-        ], [], ['thresholdDays' => 'threshold (days)']);
+            'thresholdMinutes' => 'required|integer|min:1|max:129600', // 1 minute .. 90 days
+        ], [], ['thresholdMinutes' => 'threshold']);
 
         ProxyApproverSetting::current()->update([
             'enabled' => $this->enabled,
-            'threshold_days' => $this->thresholdDays,
+            'threshold_minutes' => $this->thresholdMinutes,
         ]);
 
         $this->js("showToast('Proxy Approver settings saved.')");

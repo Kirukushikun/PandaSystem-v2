@@ -132,7 +132,7 @@ class Queue extends Component
                 'dh' => $pans->where('status', PanStatus::WithDivisionHead)->count(),
                 'confirmation' => $pans->where('status', PanStatus::ForConfirmation)->count(),
             ],
-            'thresholdDays' => ProxyApproverSetting::current()->threshold_days,
+            'thresholdLabel' => ProxyApproverSetting::current()->thresholdLabel(),
         ]);
     }
 }

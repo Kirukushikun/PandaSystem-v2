@@ -2,7 +2,7 @@
   <p class="crumb">Proxy Approver</p>
   <div class="htop">
     <div><h2>Proxy Approver — Division Head</h2>
-      <p>PANs stuck at a Division Head stage for longer than {{ $thresholdDays }} day(s) with no decision. Approving here forwards the PAN on the Division Head's behalf — the real head is notified, and your reason is permanently attached to the record.</p></div>
+      <p>PANs stuck at a Division Head stage for longer than {{ $thresholdLabel }} with no decision. Approving here forwards the PAN on the Division Head's behalf — the real head is notified, and your reason is permanently attached to the record.</p></div>
   </div>
 
   <div class="note info"><span class="ic">i</span>This is a temporary override, not a replacement for the Division Head — confidential ("Manila") PANs never appear here, and this feature can be switched off from Maintenance once backlogs clear.</div>

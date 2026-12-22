@@ -18,10 +18,10 @@
           <span class="hint">When off, the Proxy Approver queue is hidden and every proxy action is blocked, regardless of who holds the role.</span>
         </div>
         <div class="field">
-          <label>Staleness threshold (days) <em>*</em></label>
-          <input type="number" min="1" max="90" wire:model="thresholdDays" style="max-width:140px">
-          <span class="hint">A PAN becomes eligible for proxy approval once it has sat at a Division Head stage this many days without a decision.</span>
-          @error('thresholdDays')<span class="hint" style="color:var(--red)">{{ $message }}</span>@enderror
+          <label>Staleness threshold (minutes) <em>*</em></label>
+          <input type="number" min="1" max="129600" wire:model.live="thresholdMinutes" style="max-width:140px">
+          <span class="hint">= {{ $this->thresholdPreview() }} &mdash; a PAN becomes eligible for proxy approval once it has sat at a Division Head stage this long without a decision. 1 minute is allowed if you need it to act immediately.</span>
+          @error('thresholdMinutes')<span class="hint" style="color:var(--red)">{{ $message }}</span>@enderror
         </div>
       </div>
       <div class="formfoot">

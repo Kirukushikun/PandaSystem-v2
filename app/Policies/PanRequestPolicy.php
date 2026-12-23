@@ -152,19 +152,22 @@ class PanRequestPolicy
     }
 
     /**
-     * Temporary quick-fix, reachable from the View page regardless of stage: fill
-     * in a still-blank "From" value, and/or pick a Division Head for print's
+     * Temporary quick-fix, reachable from the View page and directly on the print
+     * page (App\Livewire\PanPrint\DivisionHeadPicker) regardless of stage: fill in
+     * a still-blank "From" value, and/or pick a Division Head for print's
      * "Recommended By" when it was never recorded — both for records that predate
-     * fixes made to the live workflow (no-previous-PAN default; HR-originated PANs
-     * never writing division_head_id at confirmation). Same population as normal
-     * preparation (Manila -> HR Head only); no status gate, since prepare()'s own
-     * window has usually long closed by the time this applies. Print-only in
-     * effect — never touches the actual PanWorkflow status or leaves an audit
-     * entry, so it doesn't misrepresent that the PAN was ever re-processed.
+     * fixes made to the live workflow, and for PANs that only ever got a proxy
+     * approval (proxy actions deliberately never set division_head_id). Same
+     * population as normal preparation (Manila -> HR Head only), plus HR Approver
+     * unconditionally since they already have company-wide print/view access; no
+     * status gate, since prepare()'s own window has usually long closed by the
+     * time this applies. Print-only in effect — never touches the actual
+     * PanWorkflow status or leaves an audit entry, so it doesn't misrepresent that
+     * the PAN was ever re-processed.
      */
     public function patchMissingPrintDetails(User $user, PanRequest $pan): bool
     {
-        return $pan->form !== null && $this->preparesFor($user, $pan);
+        return $pan->form !== null && ($this->preparesFor($user, $pan) || $user->is_hr_approver);
     }
 
     public function void(User $user, PanRequest $pan): bool

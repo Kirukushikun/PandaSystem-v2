@@ -8,6 +8,7 @@
      Font Awesome icons replaced with inline glyphs, Google Fonts import dropped
      (body text is system Courier; the screen-only Back/Print menu uses the UI stack). --}}
 <script src="{{ asset('vendor/tailwind.js') }}"></script>
+@livewireStyles
 <style>
 *{ font-family: 'Courier'; font-weight: 700; }
 body{ height: auto;  padding: 40px 15%;   display: flex; background-color: #F1F2F6;
@@ -117,6 +118,8 @@ img{ width: 280px; margin: 40px 0 20px; }
     </ul>
   </div>
 
+  <livewire:pan-print.division-head-picker :pan="$pan" />
+
   @include('pan-print.copy', ['label' => 'EMPLOYEE COPY'])
 </div>
 
@@ -143,5 +146,6 @@ if (cls) {
 }
 </script>
 
+@livewireScripts
 </body>
 </html>

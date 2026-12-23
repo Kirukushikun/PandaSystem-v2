@@ -91,6 +91,21 @@ test('a hand-crafted save cannot overwrite an already-recorded division head', f
     expect($pan->fresh()->division_head_id)->toBe($head->id);
 });
 
+test('a user attached to the department pivot but without the Division Head role is never offered or accepted', function () {
+    $preparer = User::factory()->hrPreparer()->create();
+    $misassigned = User::factory()->create(['is_division_head' => false]);
+    $pan = printablePan();
+    $misassigned->headedDepartments()->attach($pan->department_id);
+
+    Livewire::actingAs($preparer)->test(DivisionHeadPicker::class, ['pan' => $pan])
+        ->assertDontSee($misassigned->name)
+        ->set('selected', (string) $misassigned->id)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($pan->fresh()->division_head_id)->toBeNull();
+});
+
 test('a PAN still awaiting confirmation never shows the picker — null is still legitimate', function () {
     $preparer = User::factory()->hrPreparer()->create();
     $pan = printablePan(['status' => PanStatus::ForConfirmation]);

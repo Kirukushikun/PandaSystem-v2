@@ -85,7 +85,7 @@ class PrepareForm extends Component
         'Transportation Allowance', 'Clothing Allowance', 'Fuel Allowance',
         'Management Allowance', 'Developmental Assignment Allowance',
         'Professional Allowance', 'Interim Allowance', 'Training Allowance',
-        'Mancom Allowance', 'Allowance (generic)',
+        'Mancom Allowance', 'Load Allowance', 'Allowance (generic)',
     ];
 
     public const FIXED_FIELDS = ['section', 'place', 'head', 'position', 'joblevel', 'basic'];
